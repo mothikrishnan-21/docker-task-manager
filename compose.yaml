@@ -1,0 +1,21 @@
+services:
+  web:
+    build: .
+    image: ${DOCKERHUB_USERNAME:-your-dockerhub-username}/docker-task-manager:1.0
+    container_name: docker-task-manager
+    ports:
+      - "5000:5000"
+    environment:
+      DB_PATH: /data/tasks.db
+    volumes:
+      - task_data:/data
+    networks:
+      - task_network
+    restart: unless-stopped
+
+volumes:
+  task_data:
+
+networks:
+  task_network:
+    driver: bridge
