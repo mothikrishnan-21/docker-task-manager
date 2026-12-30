@@ -1,7 +1,8 @@
+
 services:
   web:
     build: .
-    image: ${DOCKERHUB_USERNAME:-your-dockerhub-username}/docker-task-manager:1.0
+    image: mothikrish1810/docker-task-manager:1.0
     container_name: docker-task-manager
     ports:
       - "5000:5000"
