@@ -1,0 +1,70 @@
+
+name: Docker CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-and-test:
+    name: Build and Test Docker Application
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Dependencies
+        run: |
+          pip install -r requirements.txt
+
+      - name: Run Application Health Test
+        run: |
+          python -m pytest -v
+
+      - name: Build Docker Image
+        run: |
+          docker build -t docker-task-manager:test .
+
+      - name: Test Docker Container
+        run: |
+          docker run -d --name task-manager-test -p 5000:5000 docker-task-manager:test
+          sleep 5
+          curl --fail http://localhost:5000/health
+          docker stop task-manager-test
+          docker rm task-manager-test
+
+  publish:
+    name: Publish Image to Docker Hub
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and Push Docker Image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: mothikrish1810/docker-task-manager:1.0
